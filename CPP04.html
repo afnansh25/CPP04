@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CPP04 Study Sheet (Theory → ex00 → ex02)</title>
+  <style>
+    body{font-family:system-ui,Arial,sans-serif;line-height:1.35;margin:24px;max-width:980px}
+    .toc a{display:block;margin:4px 0;text-decoration:none}
+    details{border:1px solid #ddd;border-radius:10px;padding:10px;margin:10px 0}
+    summary{cursor:pointer;font-weight:700}
+    .tag{display:inline-block;border:1px solid #ccc;border-radius:999px;padding:2px 8px;margin-left:8px;font-size:12px}
+    .box{border-left:4px solid #999;padding:8px 12px;margin:8px 0;background:#fafafa}
+    code{background:#f3f3f3;padding:1px 5px;border-radius:6px}
+  </style>
+</head>
+<body>
+
+<h1>CPP04 — Theory to Master + ex00 to ex02</h1>
+
+<div class="box toc">
+  <b>Navigation</b>
+  <a href="#theory">1) Core Theory</a>
+  <a href="#dispatch">2) Static vs Dynamic Dispatch (Binding)</a>
+  <a href="#memory">3) Stack vs Heap + Why Pointers</a>
+  <a href="#ex00">4) ex00 — Polymorphism Demo</a>
+  <a href="#ex01">5) ex01 — Brain + Deep Copy (later)</a>
+  <a href="#ex02">6) ex02 — Abstract Class (later)</a>
+</div>
+
+
+<h2 id="theory">1) Core Theory</h2>
+
+<details open>
+  <summary>Polymorphism <span class="tag">meaning</span></summary>
+  <div class="box">
+    Polymorphism means: one interface (e.g., <code>Animal</code>) can produce different behaviors
+    depending on the real object (e.g., <code>Dog</code>, <code>Cat</code>).
+  </div>
+  <div class="box">
+    Key rule: behavior should depend on the <b>real object</b>, not the pointer label.
+  </div>
+</details>
+
+<details open>
+  <summary>Virtual functions <span class="tag">runtime dispatch</span></summary>
+  <div class="box">
+    A virtual function tells C++: do not decide the call at compile time; decide at <b>runtime</b>
+    by asking the real object which implementation to run.
+  </div>
+</details>
+
+<details open>
+  <summary>WrongAnimal (why it exists) <span class="tag">controlled failure</span></summary>
+  <div class="box">
+    WrongAnimal intentionally omits <code>virtual</code> to show that inheritance alone is not enough.
+    Without virtual, calls follow the pointer type (static binding) and the behavior becomes wrong.
+  </div>
+</details>
+
+<details open>
+  <summary>Virtual destructor <span class="tag">safe deletion</span></summary>
+  <div class="box">
+    If you delete a derived object using a base pointer (<code>Animal*</code>),
+    the base destructor must be <b>virtual</b> so the derived destructor runs too.
+    Otherwise, derived resources can leak.
+  </div>
+</details>
+
+<details open>
+  <summary>Shallow vs Deep copy <span class="tag">pointer ownership</span></summary>
+  <div class="box">
+    Shallow copy copies only the address → two objects share the same memory (danger).
+    Deep copy allocates new memory and copies content → independent objects (correct).
+  </div>
+</details>
+
+<h2 id="dispatch">2) Static vs Dynamic Dispatch (Binding)</h2>
+
+<details open>
+  <summary>Static binding (compile-time) <span class="tag">default</span></summary>
+  <div class="box">
+    If a function is <b>not</b> virtual, C++ chooses which function to call at <b>compile time</b>
+    using the <b>pointer/reference type</b>.
+  </div>
+  <div class="box">
+    Example idea: if <code>a</code> is <code>Animal*</code>, then without virtual
+    <code>a-&gt;makeSound()</code> resolves to <code>Animal::makeSound()</code>.
+  </div>
+</details>
+
+<details open>
+  <summary>Dynamic dispatch (runtime) <span class="tag">virtual</span></summary>
+  <div class="box">
+    If a function <b>is</b> virtual, C++ chooses which function to call at <b>runtime</b>
+    using the <b>real object</b>.
+  </div>
+  <div class="box">
+    Example idea: if <code>a</code> points to a Dog object, then with virtual
+    <code>a-&gt;makeSound()</code> calls <code>Dog::makeSound()</code>.
+  </div>
+  <div class="box">
+    Implementation intuition: virtual enables runtime lookup of the correct function address
+    (often explained using vptr/vtable).
+  </div>
+</details>
+
+<h2 id="memory">3) Stack vs Heap + Why Pointers</h2>
+
+<details open>
+  <summary>Stack objects <span class="tag">automatic lifetime</span></summary>
+  <div class="box">
+    Stack objects are created automatically and destroyed automatically at end of scope.
+  </div>
+  <div class="box">
+    Example idea: <code>Dog d;</code> is destroyed when the block ends.
+  </div>
+</details>
+
+<details open>
+  <summary>Heap objects (<code>new</code>/<code>delete</code>) <span class="tag">manual lifetime</span></summary>
+  <div class="box">
+    Heap objects are created with <code>new</code> and must be destroyed with <code>delete</code>.
+    CPP04 uses this to test polymorphism through base pointers and correct destructor behavior.
+  </div>
+  <div class="box">
+    Example idea: <code>Dog* d = new Dog(); delete d;</code>
+  </div>
+</details>
+
+<details open>
+  <summary>Why polymorphism needs pointers/references <span class="tag">base view</span></summary>
+  <div class="box">
+    Polymorphism needs a <b>base pointer/reference</b> pointing to a <b>derived object</b>:
+    one interface (<code>Animal*</code>) can refer to many real objects (<code>Dog</code>, <code>Cat</code>).
+  </div>
+</details>
+
+<details open>
+  <summary>Object slicing (why <code>Animal a = Dog();</code> is wrong) <span class="tag">loses derived part</span></summary>
+  <div class="box">
+    If you store a derived object by value inside a base object, the derived part is cut off.
+    This is called <b>object slicing</b>, and it breaks polymorphism.
+  </div>
+</details>
+
+<h2 id="ex00">2) ex00 — Polymorphism Demo</h2>
+
+<details open>
+  <summary>Goal of ex00 <span class="tag">what it tests</span></summary>
+  <div class="box">
+    ex00 demonstrates that polymorphism requires <code>virtual</code>.
+    It contrasts correct behavior (<code>Animal</code>) with wrong behavior (<code>WrongAnimal</code>).
+  </div>
+</details>
+
+<details open>
+  <summary>Class responsibilities <span class="tag">why each exists</span></summary>
+  <ul>
+    <li><b>Animal</b>: base category; enables polymorphism via virtual functions.</li>
+    <li><b>Dog</b>: derived concrete type; provides Dog-specific behavior (bark).</li>
+    <li><b>Cat</b>: derived concrete type; provides Cat-specific behavior (meow).</li>
+    <li><b>WrongAnimal</b>: base without virtual; demonstrates static binding (wrong behavior).</li>
+    <li><b>WrongCat</b>: derived from WrongAnimal; proves inheritance alone does not fix it.</li>
+  </ul>
+</details>
+
+<details open>
+  <summary>Runtime flow: <code>new</code> → virtual call → <code>delete</code> <span class="tag">timeline</span></summary>
+
+  <div class="box">
+    We study what happens in this sequence:
+  </div>
+
+  <div class="box">
+    <code>Animal* a = new Dog();</code><br>
+    <code>a-&gt;makeSound();</code><br>
+    <code>delete a;</code>
+  </div>
+
+  <details>
+    <summary>1) <code>Animal* a = new Dog();</code></summary>
+    <div class="box">
+      <b>new Dog()</b> creates a real Dog object on the <b>heap</b> and returns its address.
+      The pointer <code>a</code> (type <code>Animal*</code>) stores that address.
+      This is allowed because Dog <b>is an</b> Animal (upcasting).
+    </div>
+  </details>
+
+  <details>
+    <summary>2) <code>a-&gt;makeSound();</code> (virtual call)</summary>
+    <div class="box">
+      Because <code>makeSound()</code> is <b>virtual</b>, C++ decides at <b>runtime</b>.
+      It checks the real object behind <code>a</code> (Dog) and calls <code>Dog::makeSound()</code>.
+      This is <b>dynamic dispatch</b>.
+    </div>
+  </details>
+
+  <details>
+    <summary>3) <code>delete a;</code> (virtual destructor)</summary>
+    <div class="box">
+      Because <code>Animal</code> has a <b>virtual destructor</b>, deletion through <code>Animal*</code>
+      destroys the full object safely in this order:
+      <ol>
+        <li>Dog destructor</li>
+        <li>Animal destructor</li>
+      </ol>
+    </div>
+  </details>
+
+</details>
+
+<details open>
+  <summary>Wrong flow: no <code>virtual</code> (why output becomes wrong) <span class="tag">timeline</span></summary>
+
+  <div class="box">
+    We study what happens in this sequence:
+  </div>
+
+  <div class="box">
+    <code>WrongAnimal* w = new WrongCat();</code><br>
+    <code>w-&gt;makeSound();</code><br>
+    <code>delete w;</code>
+  </div>
+
+  <details>
+    <summary>1) <code>WrongAnimal* w = new WrongCat();</code></summary>
+    <div class="box">
+      <code>new WrongCat()</code> creates a real WrongCat object on the heap and returns its address.
+      The pointer <code>w</code> stores that address as a <code>WrongAnimal*</code> (upcasting).
+    </div>
+  </details>
+
+  <details>
+    <summary>2) <code>w-&gt;makeSound();</code> (NO virtual → static binding)</summary>
+    <div class="box">
+      Because <code>makeSound()</code> is <b>not</b> virtual in <code>WrongAnimal</code>, C++ decides at <b>compile time</b>.
+      It uses the pointer type (<code>WrongAnimal*</code>) and calls <code>WrongAnimal::makeSound()</code>,
+      even though the real object is WrongCat.
+    </div>
+  </details>
+
+  <details>
+    <summary>3) <code>delete w;</code> (NO virtual destructor → unsafe pattern)</summary>
+    <div class="box">
+      If the base destructor is not virtual, deleting through a base pointer may call only
+      the base destructor. This is unsafe when derived classes own resources (becomes critical in ex01).
+    </div>
+  </details>
+</details>
+
+<details open>
+  <summary>Correct vs Wrong — quick comparison table <span class="tag">review</span></summary>
+
+  <div class="box">
+    This table summarizes the difference between the correct polymorphic path and the wrong one.
+  </div>
+
+  <table style="width:100%;border-collapse:collapse">
+    <tr>
+      <th style="border:1px solid #ddd;padding:8px;text-align:left">Topic</th>
+      <th style="border:1px solid #ddd;padding:8px;text-align:left">Animal/Dog (virtual)</th>
+      <th style="border:1px solid #ddd;padding:8px;text-align:left">WrongAnimal/WrongCat (no virtual)</th>
+    </tr>
+    <tr>
+      <td style="border:1px solid #ddd;padding:8px">makeSound decision time</td>
+      <td style="border:1px solid #ddd;padding:8px"><b>Runtime</b> (dynamic dispatch)</td>
+      <td style="border:1px solid #ddd;padding:8px"><b>Compile time</b> (static binding)</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #ddd;padding:8px">makeSound chosen based on</td>
+      <td style="border:1px solid #ddd;padding:8px">Real object (Dog/Cat)</td>
+      <td style="border:1px solid #ddd;padding:8px">Pointer type (WrongAnimal*)</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #ddd;padding:8px">Result of <code>basePtr-&gt;makeSound()</code></td>
+      <td style="border:1px solid #ddd;padding:8px">Calls derived version (bark/meow)</td>
+      <td style="border:1px solid #ddd;padding:8px">Calls base version (wrong output)</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #ddd;padding:8px">Deleting via base pointer</td>
+      <td style="border:1px solid #ddd;padding:8px">Safe if destructor is virtual</td>
+      <td style="border:1px solid #ddd;padding:8px">Unsafe pattern if destructor not virtual</td>
+    </tr>
+<tr>
+  <td style="border:1px solid #ddd;padding:8px">Object creation using values</td>
+  <td style="border:1px solid #ddd;padding:8px">
+    <code>Animal a = Dog();</code><br>
+    ❌ Object slicing occurs (Dog part is lost)
+  </td>
+  <td style="border:1px solid #ddd;padding:8px">
+    Not applicable (pointers used instead of values)
+  </td>
+</tr>
+  </table>
+</details>
+
+<details open>
+  <summary>Functions in ex00 — WHY they exist <span class="tag">line-by-line prep</span></summary>
+
+  <details>
+    <summary>Constructor</summary>
+    <div class="box">
+      Initializes a valid starting state (e.g., sets <code>type</code>). Demonstrates constructor chaining:
+      base constructed first, then derived.
+    </div>
+  </details>
+
+  <details>
+    <summary>Destructor</summary>
+    <div class="box">
+      Controls object teardown. In ex00 it is mainly to observe lifetime. Habit: polymorphic bases should
+      have a virtual destructor to avoid leaks when deleting via base pointers.
+    </div>
+  </details>
+
+  <details>
+    <summary><code>makeSound()</code></summary>
+    <div class="box">
+      Experimental probe function. With <code>virtual</code>, runtime dispatch selects Dog/Cat sound via <code>Animal*</code>.
+      Without <code>virtual</code> (WrongAnimal), the call follows pointer type (wrong behavior).
+    </div>
+  </details>
+
+  <details>
+    <summary><code>getType()</code></summary>
+    <div class="box">
+      Returns an internal identifier (type). Helps demonstrate that <code>Animal*</code> may point to different real objects.
+    </div>
+  </details>
+
+</details>
+
+<h2 id="ex01">5) ex01 — Brain + Deep Copy</h2>
+
+<details open>
+  <summary>What ex01 is testing (goal) <span class="tag">ownership</span></summary>
+  <div class="box">
+    In ex01, <b>Dog</b> and <b>Cat</b> each own a <b>Brain</b> allocated on the heap
+    (typically via a pointer like <code>Brain* brain;</code>).
+  </div>
+  <div class="box">
+    The exercise tests whether copying a Dog/Cat creates an <b>independent copy</b> of the Brain
+    (deep copy) or accidentally shares the same Brain (shallow copy).
+  </div>
+</details>
+
+<details open>
+  <summary>Why the Brain class exists <span class="tag">forced bug</span></summary>
+  <div class="box">
+    Without Brain, copying Dog/Cat would be trivial (just copy simple values).
+    Brain exists to force the real C++ problem: <b>copying objects that own heap memory</b>.
+  </div>
+</details>
+
+<details open>
+  <summary>Shallow copy vs Deep copy (exact failure modes) <span class="tag">core</span></summary>
+
+  <details open>
+    <summary>Shallow copy (wrong)</summary>
+    <div class="box">
+      Shallow copy copies only the pointer address. Two different animals end up pointing to the
+      <b>same</b> Brain object.
+    </div>
+    <div class="box">
+      Consequences:
+      <ul>
+        <li><b>Shared state:</b> changing ideas through one object changes the other.</li>
+        <li><b>Dangling pointer:</b> when one object is destroyed, the other points to freed memory.</li>
+        <li><b>Double delete / crash:</b> destroying both objects may attempt to free the same Brain twice.</li>
+        <li><b>Memory leak:</b> if you avoid deleting to prevent crash, you leak memory instead.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details open>
+    <summary>Deep copy (correct)</summary>
+    <div class="box">
+      Deep copy allocates a <b>new</b> Brain for the new object and copies Brain content into it.
+      Each animal owns its own memory.
+    </div>
+    <div class="box">
+      Results:
+      <ul>
+        <li><b>Independent state:</b> modifications do not affect the other copy.</li>
+        <li><b>Safe destruction:</b> each object deletes its own Brain exactly once.</li>
+      </ul>
+    </div>
+  </details>
+
+</details>
+
+<details open>
+  <summary>Rule of 3 (why Dog/Cat must implement it) <span class="tag">copy control</span></summary>
+  <div class="box">
+    If a class owns heap memory (like <code>Brain* brain</code>), the compiler-generated copy
+    will perform a shallow copy by default.
+  </div>
+  <div class="box">
+    Therefore Dog/Cat must define:
+    <ol>
+      <li><b>Destructor</b> — to delete the owned Brain</li>
+      <li><b>Copy constructor</b> — to create a deep copy when constructing from another</li>
+      <li><b>Copy assignment operator</b> — to deep copy when assigning, while avoiding leaks</li>
+    </ol>
+  </div>
+</details>
+
+<details open>
+  <summary>Interaction with polymorphism (why virtual destructor matters more now) <span class="tag">delete via base</span></summary>
+  <div class="box">
+    In ex01 we still delete objects through base pointers (e.g., <code>Animal*</code>).
+    Because Dog/Cat now own Brain, a <b>virtual destructor</b> in Animal is required so the derived destructors run
+    and Brain memory is properly freed.
+  </div>
+</details>
+<details open>
+  <summary>Why the default copy is dangerous <span class="tag">runtime bug</span></summary>
+  <div class="box">
+    If Dog or Cat owns a <code>Brain*</code> and no copy logic is implemented,
+    C++ generates a default copy that performs a <b>shallow copy</b>.
+  </div>
+  <div class="box">
+    Shallow copy means only the pointer address is copied, not the Brain itself.
+    Two animals end up owning the same Brain.
+  </div>
+  <div class="box">
+    Runtime consequences:
+    <ul>
+      <li>Shared state: changing one Brain affects the other</li>
+      <li>Dangling pointer: one object deletes the Brain, the other points to freed memory</li>
+      <li>Double delete or crash when both destructors run</li>
+      <li>Or memory leak if deletion is avoided</li>
+    </ul>
+  </div>
+</details>
+<details open>
+  <summary>Copy constructor vs Copy assignment <span class="tag">deep copy logic</span></summary>
+
+  <details open>
+    <summary>Copy constructor (object creation)</summary>
+    <div class="box">
+      The copy constructor is called when a new object is created from an existing one.
+      The destination object does not yet own any memory.
+    </div>
+    <div class="box">
+      When owning a <code>Brain*</code>, the copy constructor must:
+      <ol>
+        <li>Allocate a new Brain</li>
+        <li>Copy the content from the source Brain</li>
+        <li>Make the new object the sole owner</li>
+      </ol>
+    </div>
+  </details>
+
+  <details open>
+    <summary>Copy assignment operator (object replacement)</summary>
+    <div class="box">
+      The copy assignment operator is called when assigning to an already existing object.
+      The destination object may already own a Brain.
+    </div>
+    <div class="box">
+      To avoid memory leaks and crashes, it must:
+      <ol>
+        <li>Check for self-assignment</li>
+        <li>Delete the existing Brain</li>
+        <li>Allocate a new Brain</li>
+        <li>Copy the content</li>
+      </ol>
+    </div>
+  </details>
+
+</details>
+<details open>
+  <summary>Destructor and runtime deletion (why virtual is mandatory) <span class="tag">lifetime</span></summary>
+
+  <div class="box">
+    In ex01, Dog and Cat own heap memory (<code>Brain*</code>). Objects are deleted through
+    base pointers (<code>Animal*</code>), so destructor behavior is critical.
+  </div>
+
+  <details open>
+    <summary>Without virtual destructor (wrong)</summary>
+    <div class="box">
+      If <code>Animal</code>'s destructor is not virtual, deletion through
+      <code>Animal*</code> uses static binding.
+    </div>
+    <div class="box">
+      Only <code>Animal::~Animal()</code> is called.
+      The derived destructor (<code>Dog::~Dog()</code>) is skipped,
+      so <code>Brain</code> is never deleted.
+    </div>
+    <div class="box">
+      Result: memory leak and undefined behavior.
+    </div>
+  </details>
+
+  <details open>
+    <summary>With virtual destructor (correct)</summary>
+    <div class="box">
+      When the destructor in <code>Animal</code> is virtual, C++ performs runtime dispatch
+      during deletion.
+    </div>
+    <div class="box">
+      Destruction order becomes:
+      <ol>
+        <li><code>Dog::~Dog()</code> — deletes Brain</li>
+        <li><code>Animal::~Animal()</code></li>
+      </ol>
+    </div>
+    <div class="box">
+      Result: all owned resources are released safely.
+    </div>
+  </details>
+
+  <div class="box">
+    Rule to remember:<br>
+    <b>Construction happens base → derived, destruction happens derived → base.</b>
+  </div>
+
+</details>
+<details open>
+  <summary>Brain class (what it is and why it is simple) <span class="tag">ex01</span></summary>
+
+  <div class="box">
+    The <code>Brain</code> class exists to force a real C++ ownership problem:
+    Dog and Cat will store a <code>Brain*</code> and therefore own heap memory.
+    This makes copying dangerous unless deep copy is implemented.
+  </div>
+
+  <div class="box">
+    Brain typically contains a fixed-size container such as <code>ideas[100]</code>.
+    The key point is that these ideas live <b>inside</b> the Brain object itself,
+    so copying a Brain usually copies its content safely (value-like behavior).
+  </div>
+
+  <div class="box">
+    In most CPP04 ex01 implementations, Brain does <b>not</b> allocate memory with <code>new</code>.
+    Therefore Brain usually does not require the Rule of 3, while Dog/Cat do.
+  </div>
+
+  <div class="box">
+    Deep copy chain (concept):
+    <ol>
+      <li>Dog/Cat allocate a new Brain (<code>new Brain()</code>)</li>
+      <li>Dog/Cat copy the content from the source Brain into the new Brain</li>
+      <li>Each animal becomes the sole owner of its Brain pointer</li>
+    </ol>
+  </div>
+<div class="box">
+  Important correction: Brain is usually designed to <b>not</b> allocate memory using <code>new</code>.
+  The heap ownership test is in Dog/Cat (they own <code>Brain*</code>), not inside Brain.
+</div>
+</details>
+<details open>
+  <summary>Brain — functions purpose <span class="tag">what each does</span></summary>
+  <ul>
+    <li><b>Brain()</b>: initializes the <code>ideas[100]</code> array (and prints constructor message).</li>
+    <li><b>Brain(const Brain&)</b>: copies all 100 ideas from another Brain (content copy).</li>
+    <li><b>operator=</b>: replaces current ideas with the other Brain’s ideas; handles self-assignment.</li>
+    <li><b>~Brain()</b>: prints destructor message; no heap deletion needed inside Brain.</li>
+    <li><b>setIdea(i, s)</b>: safely writes idea at index (0–99).</li>
+    <li><b>getIdea(i)</b>: safely reads idea at index (0–99); returns empty string if index invalid.</li>
+  </ul>
+</details>
+<details open>
+  <summary>Dog (ex01) — what changed and why <span class="tag">deep copy</span></summary>
+  <ul>
+    <li><b>Dog()</b>: sets <code>type = "Dog"</code> and allocates <code>brain = new Brain()</code> (Dog becomes owner).</li>
+    <li><b>~Dog()</b>: deletes <code>brain</code> to release owned heap memory (prevents leaks).</li>
+    <li><b>Dog(const Dog&)</b>: deep copy — allocates a new Brain and copies content from <code>other.brain</code>.</li>
+    <li><b>operator=</b>: deep copy for assignment — self-check, deletes current Brain, then allocates/copies a new Brain.</li>
+    <li><b>makeSound()</b>: Dog-specific override for polymorphism (virtual dispatch).</li>
+    <li><b>setIdea/getIdea</b>: forwards access to Brain so main can fill ideas and verify deep copy.</li>
+  </ul>
+</details>
+<details open>
+  <summary>Cat (ex01) — what changed and why <span class="tag">deep copy</span></summary>
+  <ul>
+    <li><b>Cat()</b>: sets <code>type = "Cat"</code> and allocates <code>brain = new Brain()</code>.</li>
+    <li><b>~Cat()</b>: deletes <code>brain</code> to avoid leaks.</li>
+    <li><b>Cat(const Cat&)</b>: deep copy — allocates a new Brain and copies content from <code>other.brain</code>.</li>
+    <li><b>operator=</b>: deep copy for assignment — self-check, deletes current Brain, then allocates/copies a new Brain.</li>
+    <li><b>makeSound()</b>: Cat-specific override for polymorphism.</li>
+    <li><b>setIdea/getIdea</b>: forwards access to Brain for filling/testing.</li>
+  </ul>
+</details>
+<details open>
+  <summary>ex01 main.cpp — what it must demonstrate <span class="tag">tests</span></summary>
+
+  <div class="box">
+    The main program must demonstrate three things: polymorphism, safe deletion via base pointers,
+    and deep copy behavior for Brain ownership.
+  </div>
+
+  <ul>
+    <li><b>Array of Animals:</b> create <code>Animal* animals[N]</code> and fill half with <code>new Dog()</code>,
+        half with <code>new Cat()</code>.</li>
+    <li><b>Polymorphism check:</b> call <code>animals[i]-&gt;makeSound()</code> to confirm runtime dispatch.</li>
+    <li><b>Deletion check:</b> <code>delete animals[i];</code> must call derived destructors (virtual destructor required).</li>
+    <li><b>Deep copy check:</b> copy Dog/Cat (copy constructor + assignment), then change original Brain idea and verify
+        the copy does not change (independent Brain).</li>
+  </ul>
+
+</details>
+<details open>
+  <summary>Why destructor prints “Dog then Brain then Animal” <span class="tag">order</span></summary>
+  <div class="box">
+    Destruction happens in this logical order:
+    <ol>
+      <li>Derived destructor body runs first (so Dog prints first).</li>
+      <li>Inside Dog destructor, <code>delete brain;</code> triggers <code>Brain::~Brain()</code> (Brain prints next).</li>
+      <li>After Dog destructor finishes, the base destructor runs automatically (<code>Animal::~Animal()</code> prints last).</li>
+    </ol>
+  </div>
+  <div class="box">
+    The object is not “freed” before cleanup. The destructor is the cleanup phase before memory is released.
+  </div>
+</details>
+
+
+
+<h2 id="ex02">6) ex02 — Abstract Class (Pure Virtual)</h2>
+
+<details open>
+  <summary>Why ex02 exists <span class="tag">design correctness</span></summary>
+  <div class="box">
+    In ex00/ex01, the class <code>Animal</code> can be instantiated (<code>Animal a;</code> or <code>new Animal()</code>).
+    Conceptually, this is not ideal because “Animal” is a generic category, not a specific real object
+    with a meaningful sound. Real behavior should come from specific animals (Dog/Cat).
+  </div>
+  <div class="box">
+    ex02 fixes this by making <code>Animal</code> an <b>abstract class</b>:
+    it becomes a blueprint (contract) that cannot exist as a standalone object.
+  </div>
+</details>
+
+<details open>
+  <summary>Abstract class meaning <span class="tag">blueprint</span></summary>
+  <div class="box">
+    An <b>abstract class</b> is a class that cannot be instantiated.
+    It exists to define an interface (rules/functions) that derived classes must implement.
+  </div>
+  <div class="box">
+    In ex02:
+    <ul>
+      <li><code>Animal</code> becomes abstract (cannot create <code>Animal</code> objects).</li>
+      <li><code>Dog</code> and <code>Cat</code> stay concrete (they can be instantiated).</li>
+    </ul>
+  </div>
+</details>
+
+<details open>
+  <summary>Pure virtual function (<code>= 0</code>) <span class="tag">compiler enforcement</span></summary>
+  <div class="box">
+    C++ makes a class abstract when it contains at least one <b>pure virtual</b> function:
+  </div>
+  <pre><code>virtual void makeSound() const = 0;</code></pre>
+  <div class="box">
+    The <code>= 0</code> does not mean “return 0”.
+    It means: “this function has no implementation in the base class; derived classes must provide it”.
+  </div>
+</details>
+
+<details open>
+  <summary>What becomes illegal (must fail to compile) <span class="tag">expected</span></summary>
+  <div class="box">
+    After making <code>Animal</code> abstract, these are forbidden and should produce compilation errors:
+  </div>
+  <pre><code>Animal a;              // ❌ cannot instantiate abstract class
+Animal* p = new Animal();  // ❌ cannot instantiate abstract class</code></pre>
+  <div class="box">
+    This is not a bug — it is the goal of ex02.
+  </div>
+</details>
+
+<details open>
+  <summary>What is still allowed (polymorphism remains) <span class="tag">runtime dispatch</span></summary>
+  <div class="box">
+    Abstract classes can still be used as <b>pointers or references</b>.
+    This is the correct polymorphic design: one interface (<code>Animal*</code>) pointing to real objects (Dog/Cat).
+  </div>
+  <pre><code>Animal* a = new Dog();  // ✅ allowed (real object is Dog)
+Animal* b = new Cat();  // ✅ allowed (real object is Cat)
+a-&gt;makeSound();          // ✅ calls Dog::makeSound() via virtual dispatch
+b-&gt;makeSound();          // ✅ calls Cat::makeSound() via virtual dispatch
+delete a;                // ✅ virtual destructor ensures proper cleanup
+delete b;</code></pre>
+</details>
+
+<details open>
+  <summary>Key sentence for evaluation <span class="tag">memorize</span></summary>
+  <div class="box">
+    Abstract classes prevent incorrect object creation. They do not add new behavior;
+    they enforce that derived classes provide the real behavior.
+  </div>
+</details>
+<details open>
+  <summary>ex02 — code changes (what we edit) <span class="tag">implementation</span></summary>
+  <ul>
+    <li><b>Animal.hpp:</b> change <code>makeSound()</code> to a pure virtual function:
+      <code>virtual void makeSound() const = 0;</code> so <code>Animal</code> becomes abstract.</li>
+    <li><b>Animal.cpp:</b> remove the generic <code>Animal::makeSound()</code> implementation (not needed for an abstract base in this module).</li>
+    <li><b>main.cpp:</b> remove any <code>new Animal()</code> or <code>Animal a;</code>. Use <code>Animal*</code> pointing to <code>new Dog()</code>/<code>new Cat()</code>.</li>
+  </ul>
+</details>
+
+
+</body>
+</html>
